@@ -7,6 +7,13 @@ export type Strings = {
   command: string
   opened: string
   cannotOpen: (reason: string) => string
+  /** With `keepClosed`: said when the map is turned off for the session, by the command or the pane's close mark. */
+  offForSession: string
+  /** The pane's buttons in an editor, where the pane cannot be made taller. */
+  zoomOut: string
+  zoomIn: string
+  hideMap: string
+  showMap: string
   stations: Record<StationId, string>
   newMessage: string
   answerReady: string
@@ -25,6 +32,8 @@ export type Strings = {
   running: string
   nothingYet: string
   noCounts: string
+  /** In place of the terminal picture, in a terminal that keeps every picture it is sent. */
+  noPictureHere: string
   idle: string
   context: string
   andMore: (n: number) => string
@@ -38,6 +47,7 @@ export type Strings = {
   ms: (n: number) => string
   seconds: (s: string) => string
   minutes: (m: number, s: number) => string
+  hours: (h: number, m: number) => string
 }
 
 const en: Strings = {
@@ -45,6 +55,11 @@ const en: Strings = {
   command: 'Open the work map beside the chat',
   opened: 'Work map opened.',
   cannotOpen: reason => `Nowhere to show the map right now: ${reason}`,
+  offForSession: 'Work map off for this session. /lot-map turns it back on.',
+  zoomOut: 'Zoom out',
+  zoomIn: 'Zoom in',
+  hideMap: 'Hide map',
+  showMap: 'Show map',
   stations: {
     you: 'You',
     model: 'Model',
@@ -74,6 +89,7 @@ const en: Strings = {
   running: 'running',
   nothingYet: 'Nothing yet.',
   noCounts: 'No counts yet.',
+  noPictureHere: "No picture in iTerm2 before 3.7.8: it keeps every frame in memory. See the README.",
   idle: 'Nothing is running.',
   context: 'context',
   andMore: n => ` and ${n} more`,
@@ -87,6 +103,7 @@ const en: Strings = {
   ms: n => `${n} ms`,
   seconds: s => `${s} s`,
   minutes: (m, s) => `${m} min ${s} s`,
+  hours: (h, m) => `${h} h ${m} min`,
 }
 
 const ru: Strings = {
@@ -94,6 +111,11 @@ const ru: Strings = {
   command: 'Открыть карту работы рядом с чатом',
   opened: 'Карта работы открыта.',
   cannotOpen: reason => `Карту сейчас негде показать: ${reason}`,
+  offForSession: 'Карта работы выключена в этой сессии. /lot-map включит её снова.',
+  zoomOut: 'Уменьшить',
+  zoomIn: 'Увеличить',
+  hideMap: 'Скрыть карту',
+  showMap: 'Показать карту',
   stations: {
     you: 'Ты',
     model: 'Модель',
@@ -123,7 +145,8 @@ const ru: Strings = {
   running: 'идёт',
   nothingYet: 'Пока ничего не было.',
   noCounts: 'Счётчики пусты.',
-  idle: 'Сейчас ничего не выполняется.',
+  noPictureHere: "В iTerm2 до 3.7.8 картинки нет: он держит в памяти каждый кадр. См. README.",
+  idle: 'Ожидание',
   context: 'контекст',
   andMore: n => ` и ещё ${n}`,
   webSearch: 'поиск в сети',
@@ -136,6 +159,7 @@ const ru: Strings = {
   ms: n => `${n} мс`,
   seconds: s => `${s} с`,
   minutes: (m, s) => `${m} мин ${s} с`,
+  hours: (h, m) => `${h} ч ${m} мин`,
 }
 
 const es: Strings = {
@@ -143,6 +167,11 @@ const es: Strings = {
   command: 'Abrir el mapa de trabajo junto al chat',
   opened: 'Mapa de trabajo abierto.',
   cannotOpen: reason => `Ahora no hay dónde mostrar el mapa: ${reason}`,
+  offForSession: 'Mapa de trabajo desactivado en esta sesión. /lot-map lo vuelve a activar.',
+  zoomOut: 'Alejar',
+  zoomIn: 'Acercar',
+  hideMap: 'Ocultar mapa',
+  showMap: 'Mostrar mapa',
   stations: {
     you: 'Tú',
     model: 'Modelo',
@@ -172,6 +201,7 @@ const es: Strings = {
   running: 'en curso',
   nothingYet: 'Todavía nada.',
   noCounts: 'Aún no hay recuentos.',
+  noPictureHere: "Sin imagen en iTerm2 anterior a 3.7.8: guarda en memoria cada fotograma. Ver el README.",
   idle: 'No hay nada en ejecución.',
   context: 'contexto',
   andMore: n => ` y ${n} más`,
@@ -185,6 +215,7 @@ const es: Strings = {
   ms: n => `${n} ms`,
   seconds: s => `${s} s`,
   minutes: (m, s) => `${m} min ${s} s`,
+  hours: (h, m) => `${h} h ${m} min`,
 }
 
 const fr: Strings = {
@@ -192,6 +223,11 @@ const fr: Strings = {
   command: 'Ouvrir la carte du travail à côté du chat',
   opened: 'Carte du travail ouverte.',
   cannotOpen: reason => `Impossible d'afficher la carte pour le moment : ${reason}`,
+  offForSession: 'Carte du travail désactivée dans cette session. /lot-map la réactive.',
+  zoomOut: 'Dézoomer',
+  zoomIn: 'Zoomer',
+  hideMap: 'Masquer la carte',
+  showMap: 'Afficher la carte',
   stations: {
     you: 'Vous',
     model: 'Modèle',
@@ -221,6 +257,7 @@ const fr: Strings = {
   running: 'en cours',
   nothingYet: 'Rien pour le moment.',
   noCounts: 'Aucun compteur pour le moment.',
+  noPictureHere: "Pas d'image dans iTerm2 avant 3.7.8 : il garde chaque image en mémoire. Voir le README.",
   idle: 'Rien en cours.',
   context: 'contexte',
   andMore: n => ` et ${n} de plus`,
@@ -234,6 +271,7 @@ const fr: Strings = {
   ms: n => `${n} ms`,
   seconds: s => `${s.replace('.', ',')} s`,
   minutes: (m, s) => `${m} min ${s} s`,
+  hours: (h, m) => `${h} h ${m} min`,
 }
 
 const de: Strings = {
@@ -241,6 +279,11 @@ const de: Strings = {
   command: 'Arbeitskarte neben dem Chat öffnen',
   opened: 'Arbeitskarte geöffnet.',
   cannotOpen: reason => `Die Karte kann gerade nirgends angezeigt werden: ${reason}`,
+  offForSession: 'Arbeitskarte in dieser Sitzung aus. /lot-map schaltet sie wieder ein.',
+  zoomOut: 'Verkleinern',
+  zoomIn: 'Vergrößern',
+  hideMap: 'Karte ausblenden',
+  showMap: 'Karte zeigen',
   stations: {
     you: 'Du',
     model: 'Modell',
@@ -270,6 +313,7 @@ const de: Strings = {
   running: 'läuft',
   nothingYet: 'Noch nichts.',
   noCounts: 'Noch keine Zählerstände.',
+  noPictureHere: "Kein Bild in iTerm2 vor 3.7.8: Es behält jedes Einzelbild im Speicher. Siehe README.",
   idle: 'Nichts läuft.',
   context: 'Kontext',
   andMore: n => ` und ${n} weitere`,
@@ -283,8 +327,241 @@ const de: Strings = {
   ms: n => `${n} ms`,
   seconds: s => `${s.replace('.', ',')} s`,
   minutes: (m, s) => `${m} Min. ${s} s`,
+  hours: (h, m) => `${h} Std. ${m} Min.`,
 }
 
-const TABLES = new Map<unknown, Strings>([['en', en], ['ru', ru], ['es', es], ['fr', fr], ['de', de]])
+const it: Strings = {
+  title: 'Mappa del lavoro',
+  command: 'Apri la mappa del lavoro accanto alla chat',
+  opened: 'Mappa del lavoro aperta.',
+  cannotOpen: reason => `Al momento non c'è dove mostrare la mappa: ${reason}`,
+  offForSession: 'Mappa del lavoro disattivata in questa sessione. /lot-map la riattiva.',
+  zoomOut: 'Riduci',
+  zoomIn: 'Ingrandisci',
+  hideMap: 'Nascondi mappa',
+  showMap: 'Mostra mappa',
+  stations: {
+    you: 'Tu',
+    model: 'Modello',
+    memory: 'Memoria',
+    files: 'File',
+    shell: 'Terminale',
+    web: 'Rete',
+    browser: 'Browser',
+    agents: 'Agenti',
+    skills: 'Skill',
+    hooks: 'Hook',
+  },
+  newMessage: 'nuovo messaggio',
+  answerReady: 'risposta pronta',
+  turnAborted: 'turno interrotto',
+  step: n => `passo ${n}`,
+  subagent: 'subagente',
+  compacting: 'compattazione del contesto',
+  addedContext: when => `contesto aggiunto ${when}`,
+  addedMemory: when => `memoria aggiunta ${when}`,
+  toMessage: 'al messaggio',
+  atStart: "all'avvio della sessione",
+  records: (n, shown) => `${n} ${n === 1 ? 'voce' : 'voci'}: ${shown}`,
+  stopped: tool => `${tool} fermato`,
+  askedPermission: tool => `permesso chiesto: ${tool}`,
+  checkBefore: tool => `controllo prima di ${tool}`,
+  running: 'in corso',
+  nothingYet: 'Ancora niente.',
+  noCounts: 'Ancora nessun conteggio.',
+  noPictureHere: "Nessuna immagine in iTerm2 prima della 3.7.8: tiene in memoria ogni fotogramma. Vedi il README.",
+  idle: 'Niente in esecuzione.',
+  context: 'contesto',
+  andMore: n => ` e altri ${n}`,
+  webSearch: 'ricerca web',
+  artifact: 'artefatto',
+  workflow: 'workflow',
+  skill: 'skill',
+  loadingTools: 'caricamento strumenti',
+  questionForYou: 'domanda per te',
+  fileForYou: 'file per te',
+  ms: n => `${n} ms`,
+  seconds: s => `${s.replace('.', ',')} s`,
+  minutes: (m, s) => `${m} min ${s} s`,
+  hours: (h, m) => `${h} h ${m} min`,
+}
+
+// European Portuguese.
+const pt: Strings = {
+  title: 'Mapa de trabalho',
+  command: 'Abrir o mapa de trabalho ao lado do chat',
+  opened: 'Mapa de trabalho aberto.',
+  cannotOpen: reason => `De momento não há onde mostrar o mapa: ${reason}`,
+  offForSession: 'Mapa de trabalho desativado nesta sessão. /lot-map volta a ativá-lo.',
+  zoomOut: 'Reduzir',
+  zoomIn: 'Ampliar',
+  hideMap: 'Ocultar mapa',
+  showMap: 'Mostrar mapa',
+  stations: {
+    you: 'Tu',
+    model: 'Modelo',
+    memory: 'Memória',
+    files: 'Ficheiros',
+    shell: 'Terminal',
+    web: 'Rede',
+    browser: 'Navegador',
+    agents: 'Agentes',
+    skills: 'Skills',
+    hooks: 'Hooks',
+  },
+  newMessage: 'nova mensagem',
+  answerReady: 'resposta pronta',
+  turnAborted: 'turno interrompido',
+  step: n => `passo ${n}`,
+  subagent: 'subagente',
+  compacting: 'a compactar o contexto',
+  addedContext: when => `adicionou contexto ${when}`,
+  addedMemory: when => `adicionou memória ${when}`,
+  toMessage: 'à mensagem',
+  atStart: 'no início da sessão',
+  records: (n, shown) => `${n} registo${n === 1 ? '' : 's'}: ${shown}`,
+  stopped: tool => `travou ${tool}`,
+  askedPermission: tool => `pediu permissão: ${tool}`,
+  checkBefore: tool => `verificação antes de ${tool}`,
+  running: 'em curso',
+  nothingYet: 'Ainda nada.',
+  noCounts: 'Ainda sem contagens.',
+  noPictureHere: "Sem imagem no iTerm2 antes da 3.7.8: ele guarda cada quadro na memória. Veja o README.",
+  idle: 'Nada em execução.',
+  context: 'contexto',
+  andMore: n => ` e mais ${n}`,
+  webSearch: 'pesquisa na web',
+  artifact: 'artefacto',
+  workflow: 'workflow',
+  skill: 'skill',
+  loadingTools: 'a carregar ferramentas',
+  questionForYou: 'pergunta para ti',
+  fileForYou: 'ficheiro para ti',
+  ms: n => `${n} ms`,
+  seconds: s => `${s.replace('.', ',')} s`,
+  minutes: (m, s) => `${m} min ${s} s`,
+  hours: (h, m) => `${h} h ${m} min`,
+}
+
+// Brazilian Portuguese, a table of its own beside the European `pt`: `Arquivos` for `Ficheiros`, `Você` for `Tu`,
+// `carregando` for `a carregar`. Its title is `Mapa do trabalho`, since no two tables may share a title.
+// Written by pedrokalel (#172).
+const ptBR: Strings = {
+  title: 'Mapa do trabalho',
+  command: 'Abrir o mapa do trabalho ao lado do chat',
+  opened: 'Mapa do trabalho aberto.',
+  cannotOpen: reason => `No momento não há onde mostrar o mapa: ${reason}`,
+  offForSession: 'Mapa do trabalho desligado nesta sessão. Digite /lot-map para ligar de novo.',
+  zoomOut: 'Diminuir',
+  zoomIn: 'Aumentar',
+  hideMap: 'Esconder mapa',
+  showMap: 'Mostrar mapa',
+  stations: {
+    you: 'Você',
+    model: 'Modelo',
+    memory: 'Memória',
+    files: 'Arquivos',
+    shell: 'Terminal',
+    web: 'Rede',
+    browser: 'Navegador',
+    agents: 'Agentes',
+    skills: 'Skills',
+    hooks: 'Hooks',
+  },
+  newMessage: 'nova mensagem',
+  answerReady: 'resposta pronta',
+  turnAborted: 'rodada interrompida',
+  step: n => `passo ${n}`,
+  subagent: 'subagente',
+  compacting: 'compactando o contexto',
+  addedContext: when => `adicionou contexto ${when}`,
+  addedMemory: when => `adicionou memória ${when}`,
+  toMessage: 'à mensagem',
+  atStart: 'no início da sessão',
+  records: (n, shown) => `${n} registro${n === 1 ? '' : 's'}: ${shown}`,
+  stopped: tool => `bloqueou ${tool}`,
+  askedPermission: tool => `pediu permissão: ${tool}`,
+  checkBefore: tool => `verificação antes de ${tool}`,
+  running: 'rodando',
+  nothingYet: 'Nada ainda.',
+  noCounts: 'Nenhuma contagem ainda.',
+  noPictureHere: "Sem imagem no iTerm2 antes da 3.7.8: ele guarda cada quadro na memória. Veja o README.",
+  idle: 'Nada rodando.',
+  context: 'contexto',
+  andMore: n => ` e mais ${n}`,
+  webSearch: 'busca na web',
+  artifact: 'artefato',
+  workflow: 'workflow',
+  skill: 'skill',
+  loadingTools: 'carregando ferramentas',
+  questionForYou: 'pergunta para você',
+  fileForYou: 'arquivo para você',
+  ms: n => `${n} ms`,
+  seconds: s => `${s.replace('.', ',')} s`,
+  minutes: (m, s) => `${m} min ${s} s`,
+  hours: (h, m) => `${h} h ${m} min`,
+}
+
+// Vietnamese. Two station names keep the word Vietnamese speakers use as it is, as Italian keeps
+// `File` and `Browser`: `File`, because the bitmap fonts of the terminal picture have no `ệ` for
+// `Tệp` in one size, and `Browser`. `Memory` is `Tâm trí` for the same reason: no font has `ộ`
+// for `Bộ nhớ` in every size. The letters the names do need are in FONTS.md's making of font.ts.
+const vi: Strings = {
+  title: 'Bản đồ công việc',
+  command: 'Mở bản đồ công việc bên cạnh cuộc trò chuyện',
+  opened: 'Đã mở bản đồ công việc.',
+  cannotOpen: reason => `Hiện không có chỗ nào để hiện bản đồ: ${reason}`,
+  offForSession: 'Đã tắt bản đồ công việc trong phiên này. Gõ /lot-map để bật lại.',
+  zoomOut: 'Thu nhỏ',
+  zoomIn: 'Phóng to',
+  hideMap: 'Ẩn bản đồ',
+  showMap: 'Hiện bản đồ',
+  stations: {
+    you: 'Bạn',
+    model: 'Mô hình',
+    memory: 'Tâm trí',
+    files: 'File',
+    shell: 'Terminal',
+    web: 'Mạng',
+    browser: 'Browser',
+    agents: 'Tác nhân',
+    skills: 'Kỹ năng',
+    hooks: 'Hooks',
+  },
+  newMessage: 'tin nhắn mới',
+  answerReady: 'đã có câu trả lời',
+  turnAborted: 'lượt bị ngắt',
+  step: n => `bước ${n}`,
+  subagent: 'tác nhân con',
+  compacting: 'đang nén ngữ cảnh',
+  addedContext: when => `đã thêm ngữ cảnh ${when}`,
+  addedMemory: when => `đã thêm ký ức ${when}`,
+  toMessage: 'vào tin nhắn',
+  atStart: 'lúc bắt đầu phiên',
+  records: (n, shown) => `${n} bản ghi: ${shown}`,
+  stopped: tool => `đã dừng ${tool}`,
+  askedPermission: tool => `đã xin phép: ${tool}`,
+  checkBefore: tool => `kiểm tra trước ${tool}`,
+  running: 'đang chạy',
+  nothingYet: 'Chưa có gì.',
+  noCounts: 'Bộ đếm còn trống.',
+  noPictureHere: 'Không có hình trong iTerm2 trước bản 3.7.8: nó giữ mọi khung hình trong bộ nhớ. Xem README.',
+  idle: 'Không có gì đang chạy.',
+  context: 'ngữ cảnh',
+  andMore: n => ` và ${n} nữa`,
+  webSearch: 'tìm kiếm web',
+  artifact: 'artifact',
+  workflow: 'quy trình',
+  skill: 'kỹ năng',
+  loadingTools: 'đang tải công cụ',
+  questionForYou: 'câu hỏi cho bạn',
+  fileForYou: 'file cho bạn',
+  ms: n => `${n} ms`,
+  seconds: s => `${s.replace('.', ',')} giây`,
+  minutes: (m, s) => `${m} phút ${s} giây`,
+  hours: (h, m) => `${h} giờ ${m} phút`,
+}
+
+const TABLES = new Map<unknown, Strings>([['en', en], ['ru', ru], ['es', es], ['fr', fr], ['de', de], ['it', it], ['pt', pt], ['pt-BR', ptBR], ['vi', vi]])
 
 export const stringsFor = (language: unknown): Strings => TABLES.get(language) ?? en

@@ -1,4 +1,6 @@
 // The board, at module level: every subagent binding of the extension writes to this one.
+import { charged } from './cost.ts'
+import type { StepCost } from './cost.ts'
 import { clean } from './map.ts'
 import type { Board, Entry, StationId, Status } from './types.ts'
 
@@ -43,12 +45,32 @@ export type Start = {
   patch?: Partial<Pick<Board, 'model' | 'step' | 'switchedAt'>>
 }
 
-const newId = (now: number): string => `${now.toString(36)}${Math.random().toString(36).slice(2, 7)}`
+// How many ids this run has made: the count alone keeps two rows of one moment apart.
+let made = 0
 
-/** The newest rows, and beside them every background task still going, however long ago it started. */
+const newId = (now: number): string => `${now.toString(36)}-${(made++).toString(36)}-${Math.random().toString(36).slice(2, 7)}`
+
+/** How many background tasks still going are kept beside the newest rows. */
+const HELD = 40
+
+/**
+ * The newest rows, and beside them the background tasks still going, however long ago they started: the newest
+ * `HELD` of those. More than that the board does not hold, so that it has an end whatever a session starts and
+ * never hears of again; an older task that ends later closes no row.
+ */
 const kept = (entries: Entry[]): Entry[] => {
   const from = entries.length - KEEP
-  return from <= 0 ? entries : entries.filter((e, i) => i >= from || (e.status === 'run' && e.task !== undefined))
+  if (from <= 0) return entries
+  let room = HELD
+  const held = new Set<Entry>()
+  for (let i = from - 1; i >= 0 && room > 0; i--) {
+    const e = entries[i] as Entry
+    if (e.status === 'run' && e.task !== undefined) {
+      held.add(e)
+      room--
+    }
+  }
+  return entries.filter((e, i) => i >= from || held.has(e))
 }
 
 const isFault = (status: Status): boolean => status === 'err' || status === 'block'
@@ -109,4 +131,9 @@ export function settle(task: string, status: Status): void {
       ...(isFault(status) ? { faults: oneMore(b.faults, open.station) } : {}),
     }
   })
+}
+
+/** With `contextCost`: what a step of the main loop added to the context, put on the calls it answered. */
+export function charge(cost: StepCost | undefined): void {
+  if (cost !== undefined) update(b => charged(b, cost.calls, cost.before, cost.after))
 }

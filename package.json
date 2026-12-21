@@ -1,11 +1,11 @@
 {
   "name": "omp-lot-map",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Live work map for omp: an animated map of what the agent is doing, in an iTerm2 browser pane or a text widget",
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "test": "node --experimental-strip-types --test lot-map.test.ts"
+    "test": "node --experimental-strip-types --test lot-map.test.ts test/upstream.test.ts"
   },
   "omp": {
     "extensions": ["./index.ts"]

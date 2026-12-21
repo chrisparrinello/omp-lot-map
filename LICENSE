@@ -22,5 +22,5 @@ SOFTWARE.
 
 ---
 
-Portions of this package that are not from lot-map (index.ts, board.ts, surface.ts, and the omp
-classification in map.ts) are Copyright (c) 2026 Chris Parrinello, under the same MIT terms.
+Portions of this package that are not from lot-map (index.ts, board.ts, state.ts, surface.ts and
+classify.ts) are Copyright (c) 2026 Chris Parrinello, under the same MIT terms.
