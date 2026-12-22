@@ -8,15 +8,17 @@ import { board, subscribe, version } from './board.ts'
 import type { Board, StationId } from './types.ts'
 import { describeNow, drawMap, escapeXml, foldRows, formatMs, formatTokens, LIST_ROWS, STATIONS } from './map.ts'
 import type { Row, Setup } from './map.ts'
+import { DARK, LIGHT } from './palette.ts'
 
 let server: Bun.Server | undefined
 let url = ''
 let paneId: string | undefined
+let itermBg: `#${string}` | undefined
 let profilePath: string | undefined
 let ui: ExtensionContext['ui'] | undefined
 let widgetOn = false
-/** The setup the page is drawn with: the person's own, over the colors of the iTerm2 session. */
-let live: Setup | undefined
+/** The user's base setup from config.json; omp's live theme is layered underneath on each frame. */
+let baseSetup: Setup | undefined
 
 const PROFILES = join(homedir(), 'Library', 'Application Support', 'iTerm2', 'DynamicProfiles')
 
@@ -59,36 +61,43 @@ function tallyOf(b: Board, setup: Setup): string {
 
 // ---- the page ---------------------------------------------------------------------------------
 
+function pageCssVars(setup: Setup): { bg: string; fg: string; accent: string; red: string; key: string } {
+  const isLight = setup.theme === 'light'
+  const ground = setup.colors.ground ?? (isLight ? '#f5f2ea' : '#0a0c11')
+  const fg = setup.colors.bone ?? (isLight ? '#1f2228' : '#ebe6dc')
+  const accent = setup.colors.accent ?? (isLight ? '#b8762a' : '#e1ac6e')
+  const red = setup.colors.red ?? (isLight ? '#c5402b' : '#e8654f')
+  const bg = setup.paneBackground === 'theme' ? ground : setup.paneBackground
+  return { bg, fg, accent, red, key: `${setup.theme}:${bg}:${fg}:${accent}:${red}:${Object.values(setup.colors).join(',')}` }
+}
+
 function pageHtml(setup: Setup): string {
-  const { ground, bone, accent, red } = setup.colors
-  const dark = `--bg:${ground ?? '#0a0c11'};--fg:${bone ?? '#ebe6dc'}`
-  const light = `--bg:${ground ?? '#f5f2ea'};--fg:${bone ?? '#1f2228'}`
-  const vars = setup.theme === 'light' ? light : dark
-  // `paneBackground`: the page's own ground, or none so that the pane's shows; the map keeps its own ground.
-  const page = setup.paneBackground === 'theme' ? 'var(--bg)' : setup.paneBackground
+  const css = pageCssVars(setup)
   const size = { caption: 11, footnote: 12, body: 14 }[setup.textSize]
-  const auto = setup.theme === 'auto' ? `@media (prefers-color-scheme: light){:root{${light}}}` : ''
   return `<!doctype html><meta charset="utf-8"><title>${escapeXml(setup.t.title)}</title>
 <style>
-:root{${vars}}${auto}
-body{margin:0;padding:8px;background:${page};color:var(--fg);font:${size}px "SF Mono",ui-monospace,Menlo,monospace}
+:root{--bg:${css.bg};--fg:${css.fg};--accent:${css.accent};--red:${css.red}}
+body{margin:0;padding:8px;background:var(--bg);color:var(--fg);font:${size}px "SF Mono",ui-monospace,Menlo,monospace}
 #map svg{width:100%;height:auto;max-height:68vh;display:block}
 #now{margin:6px 0}
 #rows span{display:block;white-space:pre}
-.run,.sw{color:${accent ?? '#e1ac6e'}}.err{color:${red ?? '#e8654f'}}.ok{opacity:.6}
+.run,.sw{color:var(--accent)}.err{color:var(--red)}.ok{opacity:.6}
 </style>
 <div id="map"></div><div id="now"></div><div id="rows"></div>
 <script>
-let v=-1,last=0;
+let v=-1,t='',last=0;
 async function tick(){
   try{
-    const r=await fetch('frame'+(Date.now()-last>1000?'':'?v='+v),{cache:'no-store'});
+    const r=await fetch('frame'+(Date.now()-last>1000?'':'?v='+v+'&t='+encodeURIComponent(t)),{cache:'no-store'});
     if(r.status===200){
       const f=await r.json();
+      const s=document.documentElement.style;
+      s.setProperty('--bg',f.css.bg);s.setProperty('--fg',f.css.fg);
+      s.setProperty('--accent',f.css.accent);s.setProperty('--red',f.css.red);
       document.getElementById('map').innerHTML=f.svg;
       document.getElementById('now').textContent=f.now;
       document.getElementById('rows').innerHTML=f.rows;
-      v=f.v;last=Date.now();
+      v=f.v;t=f.css.key;last=Date.now();
     }
   }catch{}
 }
@@ -102,17 +111,18 @@ function startServer(column: number): void {
     hostname: '127.0.0.1',
     port: 0,
     fetch(req) {
-      const setup = live as Setup
+      const setup = resolvedSetup(baseSetup as Setup)
+      const css = pageCssVars(setup)
       const u = new URL(req.url)
       if (u.pathname === `/${token}/`) return new Response(pageHtml(setup), { headers: { 'content-type': 'text/html; charset=utf-8' } })
       if (u.pathname === `/${token}/frame`) {
         // The clock hands and the trail move on their own, so the page asks for a fresh frame every second regardless.
-        if (u.searchParams.get('v') === String(version)) return new Response(null, { status: 204 })
+        if (u.searchParams.get('v') === String(version) && u.searchParams.get('t') === css.key) return new Response(null, { status: 204 })
         const turnMs = turnTimes(board.entries)
         const rows = foldRows(board.entries, LIST_ROWS, setup.subagentNames).map(r => lineOf(r, setup, column, turnMs))
         const html = rows.length > 0 ? rows.map(l => `<span class="${l.cls}">${escapeXml(l.text)}</span>`).join('') : escapeXml(setup.t.nothingYet)
         return Response.json(
-          { v: version, svg: drawMap(board, Date.now(), setup), now: describeNow(board, setup.t), rows: html },
+          { v: version, css, svg: drawMap(board, Date.now(), setup), now: describeNow(board, setup.t), rows: html },
           { headers: { 'cache-control': 'no-store' } },
         )
       }
@@ -148,43 +158,90 @@ const SPLIT = FIND(`set profileName to item 2 of argv
 const CLOSE = FIND(`tell s to close
 						return`)
 
-// ---- the iTerm2 colors ------------------------------------------------------------------------
+// ---- omp theme colors --------------------------------------------------------------------------
 
-const COLORS = FIND(`tell s to return {background color, foreground color, ansi yellow color, ansi bright yellow color, ansi red color, ansi cyan color, ansi bright cyan color}`)
+function hexOf(theme: ExtensionContext['ui']['theme'], key: string): string | undefined {
+  try {
+    const t = theme as unknown as { has?: (k: string) => boolean; hex?: (k: string) => string }
+    if (typeof t.has === 'function' && !t.has(key)) return undefined
+    const v = typeof t.hex === 'function' ? t.hex(key) : undefined
+    return typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : undefined
+  } catch {
+    return undefined
+  }
+}
 
-type Rgb = [number, number, number]
+function mixHex(a: string | undefined, b: string | undefined, ratio: number): string | undefined {
+  if (!a || !b) return undefined
+  const pa = parseInt(a.slice(1), 16)
+  const pb = parseInt(b.slice(1), 16)
+  const r = Math.round(((pa >> 16) & 0xff) * (1 - ratio) + ((pb >> 16) & 0xff) * ratio)
+  const g = Math.round(((pa >> 8) & 0xff) * (1 - ratio) + ((pb >> 8) & 0xff) * ratio)
+  const bl = Math.round((pa & 0xff) * (1 - ratio) + (pb & 0xff) * ratio)
+  return `#${((1 << 24) | (r << 16) | (g << 8) | bl).toString(16).slice(1)}`
+}
 
-const hex = (c: Rgb): string => `#${c.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('')}`
+const BG_COLOR = `on run {targetId}
+	tell application "iTerm2"
+		repeat with w in windows
+			repeat with t in tabs of w
+				repeat with s in sessions of t
+					if unique id of s is targetId then return background color of s
+				end repeat
+			end repeat
+		end repeat
+	end tell
+end run`
 
-/** `from` moved `by` of the way to `to`. */
-const mix = (from: Rgb, to: Rgb, by: number): Rgb => [0, 1, 2].map(i => (from[i] as number) + ((to[i] as number) - (from[i] as number)) * by) as Rgb
+async function readItermBg(pi: ExtensionAPI, target: string): Promise<`#${string}` | undefined> {
+  const r = await pi.exec('osascript', ['-e', BG_COLOR, target], { timeout: 1500 }).catch(() => undefined)
+  if (!r || r.code !== 0) return undefined
+  const parts = r.stdout.trim().split(',').map(s => Number(s.trim()))
+  if (parts.length !== 3 || parts.some(n => !Number.isFinite(n))) return undefined
+  const hex = parts.map(n => Math.round((Math.max(0, Math.min(65535, n)) / 65535) * 255).toString(16).padStart(2, '0')).join('')
+  return `#${hex}`
+}
 
-/** The palette of the session lot-map sits beside: its ground, text and accents, the rest blended between them. Nothing when iTerm2 does not answer. */
-async function itermColors(pi: ExtensionAPI): Promise<{ theme: 'dark' | 'light'; colors: Setup['colors'] } | undefined> {
-  const target = process.env.ITERM_SESSION_ID?.split(':').pop()
-  if (process.env.TERM_PROGRAM !== 'iTerm.app' || !target) return undefined
-  const r = await pi.exec('osascript', ['-e', COLORS, target], { timeout: 3000 }).catch(() => undefined)
-  const n = r?.code === 0 ? r.stdout.split(',').map(v => Number(v.trim()) / 257) : []
-  if (n.length !== 21 || n.some(Number.isNaN)) return undefined
-  const c = (i: number): Rgb => [n[i * 3] as number, n[i * 3 + 1] as number, n[i * 3 + 2] as number]
-  const [bg, fg] = [c(0), c(1)]
+/** Maps omp's live TUI theme to lot-map's palette. */
+function ompThemeColors(theme: ExtensionContext['ui']['theme']): { theme: 'dark' | 'light'; colors: Setup['colors'] } {
+  const t = theme as unknown as { dark?: boolean; appearance?: 'dark' | 'light' }
+  const isLight = t.dark === false || t.appearance === 'light'
+  const fallback = isLight ? LIGHT : DARK
+  const ground = itermBg ?? hexOf(theme, 'userMessageBg') ?? fallback.ground
+  const text = hexOf(theme, 'text') ?? fallback.bone
+  const accent = hexOf(theme, 'accent') ?? fallback.accent
+  const mem = hexOf(theme, 'success') ?? fallback.mem
+  const raw: Setup['colors'] = {
+    ground,
+    raised: mixHex(ground, text, 0.08),
+    line: hexOf(theme, 'border'),
+    spoke: hexOf(theme, 'borderMuted'),
+    bone: text,
+    ash: hexOf(theme, 'muted'),
+    dim: hexOf(theme, 'dim'),
+    trail: mixHex(ground, text, 0.85),
+    accent,
+    hot: mixHex(accent, text, 0.35),
+    red: hexOf(theme, 'error'),
+    mem,
+    memHot: mixHex(mem, text, 0.35),
+  }
+  const colors = Object.fromEntries(Object.entries(raw).filter(([, v]) => v !== undefined)) as Setup['colors']
+  return { theme: isLight ? 'light' : 'dark', colors }
+}
+
+function resolvedSetup(setup: Setup): Setup {
+  const base: Setup = {
+    ...setup,
+    background: 'transparent',
+    paneBackground: setup.paneBackground === 'theme' ? (itermBg ?? 'transparent') : setup.paneBackground,
+  }
+  if (ui === undefined) return itermBg ? { ...base, colors: { ground: itermBg, ...base.colors } } : base
+  const omp = ompThemeColors(ui.theme)
   return {
-    theme: (bg[0] + bg[1] + bg[2]) / 3 < 128 ? 'dark' : 'light',
-    colors: {
-      ground: hex(bg),
-      raised: hex(mix(bg, fg, 0.07)),
-      line: hex(mix(bg, fg, 0.18)),
-      spoke: hex(mix(bg, fg, 0.1)),
-      bone: hex(fg),
-      ash: hex(mix(bg, fg, 0.6)),
-      dim: hex(mix(bg, fg, 0.42)),
-      trail: hex(mix(bg, fg, 0.85)),
-      accent: hex(c(2)),
-      hot: hex(c(3)),
-      red: hex(c(4)),
-      mem: hex(c(5)),
-      memHot: hex(c(6)),
-    },
+    ...base,
+    theme: base.theme === 'auto' ? omp.theme : base.theme,
+    colors: { ...omp.colors, ...base.colors },
   }
 }
 
@@ -192,6 +249,7 @@ async function openPane(pi: ExtensionAPI): Promise<{ ok: boolean; reason?: strin
   const session = process.env.ITERM_SESSION_ID
   if (process.env.TERM_PROGRAM !== 'iTerm.app' || !session) return { ok: false, reason: 'not iTerm2' }
   const target = session.split(':').pop() ?? ''
+  itermBg = await readItermBg(pi, target)
   const name = `lot-map-${process.pid}`
   try {
     mkdirSync(PROFILES, { recursive: true })
@@ -294,9 +352,7 @@ function installWidget(ctx: ExtensionContext, setup: Setup): void {
 export async function openSurface(pi: ExtensionAPI, ctx: ExtensionContext, setup: Setup, column: number, reopen = false): Promise<{ ok: boolean; reason?: string }> {
   if (server !== undefined && !reopen) return { ok: true }
   ui = ctx.ui
-  // The person's own colors in config.json win over the terminal's.
-  const term = await itermColors(pi)
-  live = term === undefined ? setup : { ...setup, theme: setup.theme === 'auto' ? term.theme : setup.theme, colors: { ...term.colors, ...setup.colors } }
+  baseSetup = setup
   if (server === undefined) startServer(column)
   if (reopen) await closePane(pi)
   const r = await openPane(pi)
